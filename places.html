@@ -102,6 +102,12 @@ function draw() {
         map.rel = 'noopener';
         actions.appendChild(map);
       }
+      if (/^https:\/\//i.test(p.pdf || '')) {
+        var file = link('PDF', p.pdf);
+        file.target = '_blank';
+        file.rel = 'noopener';
+        actions.appendChild(file);
+      }
       if (actions.childNodes.length) card.appendChild(actions);
       el('list').appendChild(card);
     });
