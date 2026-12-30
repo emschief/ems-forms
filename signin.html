@@ -21,9 +21,13 @@ a,button,input{display:block;box-sizing:border-box;width:100%;max-width:420px;ma
 input{background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86;text-transform:uppercase}
 a,button{background:#b71c1c;color:#fff;border:0;border-bottom:3px solid #7d1010;text-decoration:none;font-weight:bold}
 #arrange,#out{background:none;border:0;color:#aab4bd;font-size:14px;font-weight:normal;padding:8px;text-decoration:underline}
-.row{display:flex;gap:8px;max-width:420px;margin:0 auto;align-items:center}
-.row a{flex:1}
-.row button{width:auto;padding:14px 18px;background:#6e7a86;border-color:#4d565f}
+#links{max-width:420px;margin:0 auto}
+h2{font-size:15px;color:#aab4bd;text-align:left;margin:18px 4px 4px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:10px}
+.tile a{margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
+.icon{display:flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 auto 6px;border-radius:20px;background:#b71c1c;border-bottom:3px solid #7d1010;font-size:32px}
+.tools{display:flex;gap:4px;margin-top:4px}
+.tools button{margin:0;padding:6px 0;font-size:14px;background:#6e7a86;border:0}
 button:disabled{opacity:.35}
 [hidden]{display:none!important}
 </style>
@@ -47,6 +51,7 @@ button:disabled{opacity:.35}
 var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
 var KEY = 'emsFormsCode';
 var ORDER = 'emsFormsOrder';
+var FOLDERS = 'emsFormsFolders';
 var links = [], arranging = false;
 function el(id) { return document.getElementById(id); }
 function show(signedIn) {
@@ -61,32 +66,76 @@ function sortLinks(list) {
   function rank(l) { var i = order.indexOf(l.title); return i < 0 ? order.length : i; }
   return list.slice().sort(function (a, b) { return rank(a) - rank(b); });
 }
+function folders() { return JSON.parse(localStorage.getItem(FOLDERS) || '{}'); }
+function icon(url) {
+  if (/forms\.gle|docs\.google\.com\/forms/.test(url)) return '\uD83D\uDCDD';
+  if (/drive\.google\.com|docs\.google\.com/.test(url)) return '\uD83D\uDCC4';
+  return '\uD83D\uDD17';
+}
+function make(tag, cls, text) {
+  var node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  return node;
+}
+function button(text, label, action) {
+  var b = make('button', '', text);
+  b.type = 'button';
+  b.setAttribute('aria-label', label);
+  b.addEventListener('click', action);
+  return b;
+}
+// Loose tiles come first, then each of the person's own folders.
 function draw() {
   el('arrange').textContent = arranging ? 'Done' : 'Arrange';
   el('links').textContent = '';
-  links.forEach(function (l, i) {
-    var row = document.createElement('div');
-    row.className = 'row';
-    var a = document.createElement('a');
-    a.textContent = l.title; a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    row.appendChild(a);
-    if (arranging) {
-      [['\u2191', -1, 'up'], ['\u2193', 1, 'down']].forEach(function (m) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.textContent = m[0];
-        b.setAttribute('aria-label', 'Move ' + l.title + ' ' + m[2]);
-        b.disabled = !links[i + m[1]];
-        b.addEventListener('click', function () { move(i, i + m[1]); });
-        row.appendChild(b);
-      });
-    }
-    el('links').appendChild(row);
+  var mine = folders(), names = [''];
+  links.forEach(function (l) {
+    var f = mine[l.title] || '';
+    if (names.indexOf(f) < 0) names.push(f);
+  });
+  names.forEach(function (name) {
+    var group = links.filter(function (l) { return (mine[l.title] || '') === name; });
+    if (!group.length) return;
+    if (name) el('links').appendChild(make('h2', '', name));
+    var grid = make('div', 'grid');
+    group.forEach(function (l, i) {
+      var tile = make('div', 'tile');
+      var a = make('a');
+      a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.appendChild(make('span', 'icon', icon(l.url)));
+      a.appendChild(make('span', '', l.title));
+      tile.appendChild(a);
+      if (arranging) {
+        var tools = make('div', 'tools');
+        var left = button('\u25C0', 'Move ' + l.title + ' earlier', function () { swap(l, group[i - 1]); });
+        var right = button('\u25B6', 'Move ' + l.title + ' later', function () { swap(l, group[i + 1]); });
+        left.disabled = !group[i - 1];
+        right.disabled = !group[i + 1];
+        tools.appendChild(left);
+        tools.appendChild(button('\uD83D\uDCC1', 'Put ' + l.title + ' in a folder', function () { file(l); }));
+        tools.appendChild(right);
+        tile.appendChild(tools);
+      }
+      grid.appendChild(tile);
+    });
+    el('links').appendChild(grid);
   });
 }
-function move(from, to) {
-  var item = links.splice(from, 1)[0];
-  links.splice(to, 0, item);
+function swap(a, b) {
+  var i = links.indexOf(a), j = links.indexOf(b);
+  links[i] = b;
+  links[j] = a;
   localStorage.setItem(ORDER, JSON.stringify(links.map(function (l) { return l.title; })));
+  draw();
+}
+function file(l) {
+  var mine = folders();
+  var name = prompt('Folder name (leave empty to take it out of a folder):', mine[l.title] || '');
+  if (name === null) return;
+  if (name.trim()) mine[l.title] = name.trim();
+  else delete mine[l.title];
+  localStorage.setItem(FOLDERS, JSON.stringify(mine));
   draw();
 }
 function load(code) {
