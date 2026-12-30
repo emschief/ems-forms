@@ -10,21 +10,31 @@
 <link rel="icon" href="horse-192.png">
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <title>White Horse EMS Forms</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@700&display=swap">
 <style>
-body{font-family:Arial,sans-serif;margin:0;padding:16px;background:#f4f4f4;text-align:center}
-h1{font-size:22px}
-a,button,input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:18px;border-radius:10px;font-size:18px;text-align:center}
-input{border:1px solid #999;text-transform:uppercase}
-a,button{background:#b71c1c;color:#fff;border:0;text-decoration:none}
-#arrange,#out{background:none;color:#555;font-size:14px;padding:8px;text-decoration:underline}
+body{font-family:Arial,sans-serif;margin:0;padding:16px 16px 32px;background:#0b0b0d;color:#f5f3ee;text-align:center}
+header img{width:150px;height:150px;display:block;margin:0 auto}
+h1{font-family:'Oleo Script',Georgia,serif;font-size:34px;margin:4px 0}
+.motto{font-family:'Oleo Script',Georgia,serif;font-size:19px;color:#aab4bd;margin:0 0 14px}
+.wave{display:block;width:100%;max-width:420px;height:22px;margin:0 auto 14px}
+a,button,input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:18px;border-radius:12px;font-size:18px;text-align:center}
+input{background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86;text-transform:uppercase}
+a,button{background:#b71c1c;color:#fff;border:0;border-bottom:3px solid #7d1010;text-decoration:none;font-weight:bold}
+#arrange,#out{background:none;border:0;color:#aab4bd;font-size:14px;font-weight:normal;padding:8px;text-decoration:underline}
 .row{display:flex;gap:8px;max-width:420px;margin:0 auto;align-items:center}
 .row a{flex:1}
-.row button{width:auto;padding:14px 18px}
+.row button{width:auto;padding:14px 18px;background:#6e7a86;border-color:#4d565f}
+button:disabled{opacity:.35}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<h1>White Horse EMS Forms</h1>
+<header>
+<img src="horse-512.png" alt="White Horse EMS">
+<h1>White Horse EMS</h1>
+<p class="motto">Neighbors Helping Neighbors</p>
+<svg class="wave" viewBox="0 0 420 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10C70 0 140 0 210 8S350 18 420 6V12C350 24 280 22 210 15S70 8 0 17Z" fill="#f5f3ee"/></svg>
+</header>
 <form id="signin" hidden>
 <input id="code" placeholder="Your code" aria-label="Your code" autocomplete="off" autocapitalize="characters" required>
 <button>Sign in</button>
