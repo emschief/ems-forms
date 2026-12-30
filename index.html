@@ -28,6 +28,9 @@ h2{font-size:15px;color:#aab4bd;text-align:left;margin:18px 4px 4px}
 .icon{display:flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 auto 6px;border-radius:20px;background:#b71c1c;border-bottom:3px solid #7d1010;font-size:32px}
 .tools{display:flex;gap:4px;margin-top:4px}
 .tools button{margin:0;padding:6px 0;font-size:14px;background:#6e7a86;border:0}
+.tile .folder{display:block;margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
+.tile .folder .icon{background:#6e7a86;border-bottom-color:#4d565f}
+#links .back{width:auto;margin:8px 0;padding:10px 16px;font-size:15px;background:#6e7a86;border:0}
 button:disabled{opacity:.35}
 [hidden]{display:none!important}
 </style>
@@ -52,7 +55,7 @@ var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8r
 var KEY = 'emsFormsCode';
 var ORDER = 'emsFormsOrder';
 var FOLDERS = 'emsFormsFolders';
-var links = [], arranging = false;
+var links = [], arranging = false, open = '';
 function el(id) { return document.getElementById(id); }
 function show(signedIn) {
   el('signin').hidden = signedIn;
@@ -85,42 +88,54 @@ function button(text, label, action) {
   b.addEventListener('click', action);
   return b;
 }
-// Loose tiles come first, then each of the person's own folders.
+// The home screen shows loose tiles and one tile per folder; tapping a folder shows what is in it.
 function draw() {
   el('arrange').textContent = arranging ? 'Done' : 'Arrange';
   el('links').textContent = '';
-  var mine = folders(), names = [''];
+  var mine = folders(), names = [];
   links.forEach(function (l) {
-    var f = mine[l.title] || '';
-    if (names.indexOf(f) < 0) names.push(f);
+    var f = mine[l.title];
+    if (f && names.indexOf(f) < 0) names.push(f);
   });
-  names.forEach(function (name) {
-    var group = links.filter(function (l) { return (mine[l.title] || '') === name; });
-    if (!group.length) return;
-    if (name) el('links').appendChild(make('h2', '', name));
-    var grid = make('div', 'grid');
-    group.forEach(function (l, i) {
-      var tile = make('div', 'tile');
-      var a = make('a');
-      a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.appendChild(make('span', 'icon', icon(l.url)));
-      a.appendChild(make('span', '', l.title));
-      tile.appendChild(a);
-      if (arranging) {
-        var tools = make('div', 'tools');
-        var left = button('\u25C0', 'Move ' + l.title + ' earlier', function () { swap(l, group[i - 1]); });
-        var right = button('\u25B6', 'Move ' + l.title + ' later', function () { swap(l, group[i + 1]); });
-        left.disabled = !group[i - 1];
-        right.disabled = !group[i + 1];
-        tools.appendChild(left);
-        tools.appendChild(button('\uD83D\uDCC1', 'Put ' + l.title + ' in a folder', function () { file(l); }));
-        tools.appendChild(right);
-        tile.appendChild(tools);
-      }
-      grid.appendChild(tile);
-    });
-    el('links').appendChild(grid);
+  if (names.indexOf(open) < 0) open = '';
+  var group = links.filter(function (l) { return (mine[l.title] || '') === open; });
+  if (open) {
+    var back = button('\u2190 Back', 'Back to all tiles', function () { open = ''; draw(); });
+    back.className = 'back';
+    el('links').appendChild(back);
+    el('links').appendChild(make('h2', '', open));
+  }
+  var grid = make('div', 'grid');
+  group.forEach(function (l, i) {
+    var tile = make('div', 'tile');
+    var a = make('a');
+    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.appendChild(make('span', 'icon', icon(l.url)));
+    a.appendChild(make('span', '', l.title));
+    tile.appendChild(a);
+    if (arranging) {
+      var tools = make('div', 'tools');
+      var left = button('\u25C0', 'Move ' + l.title + ' earlier', function () { swap(l, group[i - 1]); });
+      var right = button('\u25B6', 'Move ' + l.title + ' later', function () { swap(l, group[i + 1]); });
+      left.disabled = !group[i - 1];
+      right.disabled = !group[i + 1];
+      tools.appendChild(left);
+      tools.appendChild(button('\uD83D\uDCC1', 'Put ' + l.title + ' in a folder', function () { file(l); }));
+      tools.appendChild(right);
+      tile.appendChild(tools);
+    }
+    grid.appendChild(tile);
   });
+  if (!open) names.forEach(function (name) {
+    var tile = make('div', 'tile');
+    var b = button('', 'Open folder ' + name, function () { open = name; draw(); });
+    b.className = 'folder';
+    b.appendChild(make('span', 'icon', '\uD83D\uDCC1'));
+    b.appendChild(make('span', '', name));
+    tile.appendChild(b);
+    grid.appendChild(tile);
+  });
+  el('links').appendChild(grid);
 }
 function swap(a, b) {
   var i = links.indexOf(a), j = links.indexOf(b);
@@ -155,6 +170,7 @@ function load(code) {
       el('msg').textContent = data.name;
       links = sortLinks(data.links);
       arranging = false;
+      open = '';
       draw();
     })
     .catch(function () {
