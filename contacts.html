@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b71c1c">
+<meta name="apple-mobile-web-app-title" content="EMS Forms">
+<link rel="apple-touch-icon" href="horse-180.png">
+<link rel="icon" href="horse-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<title>White Horse EMS Forms</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@700&display=swap">
+<style>
+body{font-family:Arial,sans-serif;margin:0;padding:16px 16px 32px;background:#0b0b0d;color:#f5f3ee;text-align:center}
+header img{width:150px;height:150px;display:block;margin:0 auto}
+h1{font-family:'Oleo Script',Georgia,serif;font-size:34px;margin:4px 0}
+.motto{font-family:'Oleo Script',Georgia,serif;font-size:19px;color:#aab4bd;margin:0 0 14px}
+.wave{display:block;width:100%;max-width:420px;height:22px;margin:0 auto 14px}
+a,button,input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:18px;border-radius:12px;font-size:18px;text-align:center}
+input{background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86;text-transform:uppercase}
+a,button{background:#b71c1c;color:#fff;border:0;border-bottom:3px solid #7d1010;text-decoration:none;font-weight:bold}
+#out{background:none;border:0;color:#aab4bd;font-size:14px;font-weight:normal;padding:8px;text-decoration:underline}
+#links{max-width:420px;margin:0 auto}
+h2{font-size:15px;color:#aab4bd;text-align:left;margin:18px 4px 4px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:10px}
+.tile a{margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
+.icon{display:flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 auto 6px;border-radius:20px;background:#b71c1c;border-bottom:3px solid #7d1010;font-size:32px}
+#links .tile,#links .tile a,#links .tile button,.ghost{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.ghost{position:fixed;width:100px;transform:translate(-50%,-60%) scale(1.15);pointer-events:none;z-index:9;color:#f5f3ee;font-size:13px}
+.ghost a{color:#f5f3ee;margin:0;padding:0;background:none;border:0;font-size:13px}
+#hint{color:#aab4bd;font-size:12px;margin:18px 0 0}
+.tile .folder{display:block;margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
+.tile .folder .icon{background:#6e7a86;border-bottom-color:#4d565f}
+#links .back{width:auto;margin:8px 0;padding:10px 16px;font-size:15px;background:#6e7a86;border:0}
+button:disabled{opacity:.35}
+[hidden]{display:none!important}
+a.back,button.small{display:inline-block;width:auto;margin:6px 4px;padding:10px 16px;font-size:15px;background:#6e7a86;border:0}
+details{max-width:420px;margin:8px auto;background:#1a1c20;border-radius:12px;text-align:left}
+summary{padding:14px 16px;cursor:pointer;font-weight:bold}
+.inner{padding:0 16px 12px}
+.inner label{display:block;color:#aab4bd;font-size:12px;margin-top:10px}
+.inner .value{display:block;font-size:16px;color:#f5f3ee;overflow-wrap:break-word}
+.inner a.value{background:none;border:0;padding:0;margin:0;text-align:left;font-weight:normal;text-decoration:underline}
+.inner input{margin:4px 0;padding:10px;font-size:16px;text-align:left;text-transform:none}
+.inner input[type=checkbox]{display:inline-block;width:22px;height:22px}
+.card{max-width:420px;margin:10px auto;padding:14px 16px;background:#1a1c20;border-radius:12px;text-align:left}
+.name{font-size:19px;font-weight:bold}
+.position{color:#aab4bd;font-size:14px;margin-top:2px}
+.phone{font-size:18px;margin-top:8px}
+.email{font-size:14px;margin-top:4px;color:#aab4bd;overflow-wrap:break-word}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions a{margin:0;padding:12px 0;font-size:15px;flex:1}
+</style>
+</head>
+<body>
+<header><h1>Contacts</h1></header>
+<a class="back" href="./">&larr; Back</a>
+<input id="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off" hidden>
+<p id="msg" role="status">Loading...</p>
+<div id="list"></div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
+var people = [];
+function el(id) { return document.getElementById(id); }
+function make(tag, cls, text) {
+  var node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  return node;
+}
+function link(text, href) {
+  var a = make('a', '', text);
+  a.href = href;
+  return a;
+}
+// View only: shows contact details, whatever else the person's code is allowed to see.
+function draw() {
+  var find = el('search').value.trim().toLowerCase();
+  el('list').textContent = '';
+  people.forEach(function (p) {
+    if (find && p.name.toLowerCase().indexOf(find) < 0) return;
+    var v = p.values, card = make('div', 'card');
+    var number = String(v.Phone || '').replace(/[^0-9+]/g, '');
+    var mail = v['Company Email'] || v.Email || '';
+    card.appendChild(make('div', 'name', p.name));
+    if (v.Position) card.appendChild(make('div', 'position', v.Position));
+    if (v.Phone) card.appendChild(make('div', 'phone', v.Phone));
+    if (v.Email) card.appendChild(make('div', 'email', v.Email));
+    if (v['Company Email']) card.appendChild(make('div', 'email', v['Company Email']));
+    var actions = make('div', 'actions');
+    if (number) {
+      actions.appendChild(link('Call', 'tel:' + number));
+      actions.appendChild(link('Text', 'sms:' + number));
+    }
+    if (mail) actions.appendChild(link('Email', 'mailto:' + mail));
+    if (number || mail) card.appendChild(actions);
+    el('list').appendChild(card);
+  });
+}
+function load() {
+  var code = localStorage.getItem('emsFormsCode');
+  if (!code) { el('msg').textContent = 'Sign in on the main page first.'; return; }
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'roster', code: code }), credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.ok) { el('msg').textContent = 'Your code cannot open the contacts.'; return; }
+      people = data.people.filter(function (p) { return p.active; });
+      el('search').hidden = false;
+      el('msg').textContent = '';
+      draw();
+    })
+    .catch(function () { el('msg').textContent = 'Could not connect. Check your signal and try again.'; });
+}
+el('search').addEventListener('input', draw);
+load();
+</script>
+</body>
+</html>
