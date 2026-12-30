@@ -63,9 +63,9 @@ summary{padding:14px 16px;cursor:pointer;font-weight:bold}
 <div id="list"></div>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
-// places.html shows hospitals and emergency numbers; places.html?g=Spring%20Gulch shows one other section.
+// places.html shows the hospitals; places.html?g=Spring%20Gulch shows one other section.
 var group = new URLSearchParams(location.search).get('g') || '';
-var sections = group ? [group] : ['Hospitals', 'Emergency numbers'];
+var sections = group ? [group] : ['Hospitals'];
 var places = [];
 function el(id) { return document.getElementById(id); }
 function make(tag, cls, text) {
