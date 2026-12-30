@@ -20,14 +20,16 @@ h1{font-family:'Oleo Script',Georgia,serif;font-size:34px;margin:4px 0}
 a,button,input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:18px;border-radius:12px;font-size:18px;text-align:center}
 input{background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86;text-transform:uppercase}
 a,button{background:#b71c1c;color:#fff;border:0;border-bottom:3px solid #7d1010;text-decoration:none;font-weight:bold}
-#arrange,#out{background:none;border:0;color:#aab4bd;font-size:14px;font-weight:normal;padding:8px;text-decoration:underline}
+#out{background:none;border:0;color:#aab4bd;font-size:14px;font-weight:normal;padding:8px;text-decoration:underline}
 #links{max-width:420px;margin:0 auto}
 h2{font-size:15px;color:#aab4bd;text-align:left;margin:18px 4px 4px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:10px}
 .tile a{margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
 .icon{display:flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 auto 6px;border-radius:20px;background:#b71c1c;border-bottom:3px solid #7d1010;font-size:32px}
-.tools{display:flex;gap:4px;margin-top:4px}
-.tools button{margin:0;padding:6px 0;font-size:14px;background:#6e7a86;border:0}
+#links .tile,#links .tile a,#links .tile button,.ghost{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.ghost{position:fixed;width:100px;transform:translate(-50%,-60%) scale(1.15);pointer-events:none;z-index:9;color:#f5f3ee;font-size:13px}
+.ghost a{color:#f5f3ee;margin:0;padding:0;background:none;border:0;font-size:13px}
+#hint{color:#aab4bd;font-size:12px;margin:18px 0 0}
 .tile .folder{display:block;margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
 .tile .folder .icon{background:#6e7a86;border-bottom-color:#4d565f}
 #links .back{width:auto;margin:8px 0;padding:10px 16px;font-size:15px;background:#6e7a86;border:0}
@@ -48,19 +50,19 @@ button:disabled{opacity:.35}
 </form>
 <p id="msg" role="status"></p>
 <div id="links"></div>
-<button id="arrange" type="button" hidden>Arrange</button>
+<p id="hint" hidden>Hold a tile to move it. Drop it on another tile to make a folder.</p>
 <button id="out" type="button" hidden>Sign out</button>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
 var KEY = 'emsFormsCode';
 var ORDER = 'emsFormsOrder';
 var FOLDERS = 'emsFormsFolders';
-var links = [], arranging = false, open = '';
+var links = [], open = '', press = null, dragged = false;
 function el(id) { return document.getElementById(id); }
 function show(signedIn) {
   el('signin').hidden = signedIn;
   el('out').hidden = !signedIn;
-  el('arrange').hidden = !signedIn;
+  el('hint').hidden = !signedIn;
   if (!signedIn) el('links').textContent = '';
 }
 // Each person's order is kept on their own phone; new forms go to the bottom.
@@ -90,7 +92,6 @@ function button(text, label, action) {
 }
 // The home screen shows loose tiles and one tile per folder; tapping a folder shows what is in it.
 function draw() {
-  el('arrange').textContent = arranging ? 'Done' : 'Arrange';
   el('links').textContent = '';
   var mine = folders(), names = [];
   links.forEach(function (l) {
@@ -102,32 +103,24 @@ function draw() {
   if (open) {
     var back = button('\u2190 Back', 'Back to all tiles', function () { open = ''; draw(); });
     back.className = 'back';
+    back.dataset.back = '1';
     el('links').appendChild(back);
     el('links').appendChild(make('h2', '', open));
   }
   var grid = make('div', 'grid');
-  group.forEach(function (l, i) {
+  group.forEach(function (l) {
     var tile = make('div', 'tile');
+    tile.dataset.title = l.title;
     var a = make('a');
-    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.draggable = false;
     a.appendChild(make('span', 'icon', icon(l.url)));
     a.appendChild(make('span', '', l.title));
     tile.appendChild(a);
-    if (arranging) {
-      var tools = make('div', 'tools');
-      var left = button('\u25C0', 'Move ' + l.title + ' earlier', function () { swap(l, group[i - 1]); });
-      var right = button('\u25B6', 'Move ' + l.title + ' later', function () { swap(l, group[i + 1]); });
-      left.disabled = !group[i - 1];
-      right.disabled = !group[i + 1];
-      tools.appendChild(left);
-      tools.appendChild(button('\uD83D\uDCC1', 'Put ' + l.title + ' in a folder', function () { file(l); }));
-      tools.appendChild(right);
-      tile.appendChild(tools);
-    }
     grid.appendChild(tile);
   });
   if (!open) names.forEach(function (name) {
     var tile = make('div', 'tile');
+    tile.dataset.folder = name;
     var b = button('', 'Open folder ' + name, function () { open = name; draw(); });
     b.className = 'folder';
     b.appendChild(make('span', 'icon', '\uD83D\uDCC1'));
@@ -137,21 +130,96 @@ function draw() {
   });
   el('links').appendChild(grid);
 }
-function swap(a, b) {
-  var i = links.indexOf(a), j = links.indexOf(b);
-  links[i] = b;
-  links[j] = a;
-  localStorage.setItem(ORDER, JSON.stringify(links.map(function (l) { return l.title; })));
-  draw();
-}
-function file(l) {
+// Moves a tile: onto a folder, out of one, beside another tile, or together with it into a new folder.
+// "where" is how far across the target tile the finger let go, from 0 to 1.
+function drop(title, target, where) {
   var mine = folders();
-  var name = prompt('Folder name (leave empty to take it out of a folder):', mine[l.title] || '');
-  if (name === null) return;
-  if (name.trim()) mine[l.title] = name.trim();
-  else delete mine[l.title];
+  if (target.back) delete mine[title];
+  else if (target.folder) mine[title] = target.folder;
+  else if (target.title && target.title !== title) {
+    if (!open && where > 0.25 && where < 0.75) {
+      var name = (prompt('Name the new folder:', 'Folder') || '').trim();
+      if (!name) return;
+      mine[title] = mine[target.title] = name;
+    } else {
+      var titles = links.map(function (l) { return l.title; });
+      var item = links.splice(titles.indexOf(title), 1)[0];
+      var at = links.map(function (l) { return l.title; }).indexOf(target.title);
+      links.splice(where < 0.5 ? at : at + 1, 0, item);
+      localStorage.setItem(ORDER, JSON.stringify(links.map(function (l) { return l.title; })));
+    }
+  } else return;
   localStorage.setItem(FOLDERS, JSON.stringify(mine));
   draw();
+}
+function find(node) {
+  while (node && !(node.dataset && (node.dataset.title || node.dataset.folder || node.dataset.back))) node = node.parentNode;
+  return node;
+}
+function point(e) { return e.touches ? (e.touches[0] || e.changedTouches[0]) : e; }
+function start(e) {
+  if (press) return;
+  // A new touch is a new gesture, so the next tap counts.
+  dragged = false;
+  var tile = find(e.target);
+  if (!tile || !tile.dataset.title || (e.touches && e.touches.length > 1) || e.button > 0) return;
+  var p = point(e);
+  press = { tile: tile, x: p.clientX, y: p.clientY };
+  press.timer = setTimeout(function () {
+    dragged = true;
+    press.ghost = tile.cloneNode(true);
+    press.ghost.className = 'tile ghost';
+    document.body.appendChild(press.ghost);
+    tile.style.opacity = '0.25';
+    follow(press.x, press.y);
+    if (navigator.vibrate) navigator.vibrate(30);
+  }, 400);
+}
+function follow(x, y) {
+  press.ghost.style.left = x + 'px';
+  press.ghost.style.top = y + 'px';
+}
+function moving(e) {
+  if (!press) return;
+  var p = point(e);
+  if (press.ghost) {
+    if (e.cancelable) e.preventDefault();
+    follow(p.clientX, p.clientY);
+    // Near the top or bottom edge, scroll the page so far-off tiles can be reached.
+    if (p.clientY < 60) window.scrollBy(0, -12);
+    if (p.clientY > window.innerHeight - 60) window.scrollBy(0, 12);
+  } else if (Math.abs(p.clientX - press.x) > 10 || Math.abs(p.clientY - press.y) > 10) {
+    end();
+  }
+}
+function end(e) {
+  if (!press) return;
+  var was = press;
+  press = null;
+  clearTimeout(was.timer);
+  if (!was.ghost) return;
+  was.ghost.remove();
+  was.tile.style.opacity = '';
+  if (!e || e.type === 'touchcancel') return;
+  if (e.cancelable) e.preventDefault();
+  var p = point(e);
+  var target = find(document.elementFromPoint(p.clientX, p.clientY));
+  if (!target) return;
+  var box = target.getBoundingClientRect();
+  drop(was.tile.dataset.title, target.dataset, (p.clientX - box.left) / box.width);
+}
+function watch() {
+  var box = el('links');
+  box.addEventListener('touchstart', start, { passive: true });
+  box.addEventListener('mousedown', start);
+  document.addEventListener('touchmove', moving, { passive: false });
+  document.addEventListener('mousemove', moving);
+  document.addEventListener('touchend', end);
+  document.addEventListener('touchcancel', end);
+  document.addEventListener('mouseup', end);
+  // Stop the browser's own long-press menu, and don't open the link after a drag.
+  box.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  box.addEventListener('click', function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
 }
 function load(code) {
   el('msg').textContent = 'Checking...';
@@ -169,7 +237,6 @@ function load(code) {
       show(true);
       el('msg').textContent = data.name;
       links = sortLinks(data.links);
-      arranging = false;
       open = '';
       draw();
     })
@@ -178,9 +245,9 @@ function load(code) {
       el('msg').textContent = 'Could not connect. Check your signal and try again.';
     });
 }
-el('arrange').addEventListener('click', function () { arranging = !arranging; draw(); });
 el('signin').addEventListener('submit', function (e) { e.preventDefault(); load(el('code').value.trim()); });
 el('out').addEventListener('click', function () { localStorage.removeItem(KEY); el('code').value = ''; el('msg').textContent = ''; show(false); });
+watch();
 var saved = localStorage.getItem(KEY);
 if (saved) load(saved); else show(false);
 </script>
