@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b71c1c">
+<meta name="apple-mobile-web-app-title" content="EMS Forms">
+<link rel="apple-touch-icon" href="horse-180.png">
+<link rel="icon" href="horse-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<title>White Horse EMS Forms</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@700&display=swap">
+<style>
+body{font-family:Arial,sans-serif;margin:0;padding:16px 16px 32px;background:#0b0b0d;color:#f5f3ee;text-align:center}
+header img{width:150px;height:150px;display:block;margin:0 auto}
+h1{font-family:'Oleo Script',Georgia,serif;font-size:34px;margin:4px 0}
+.motto{font-family:'Oleo Script',Georgia,serif;font-size:19px;color:#aab4bd;margin:0 0 14px}
+.wave{display:block;width:100%;max-width:420px;height:22px;margin:0 auto 14px}
+a,button,input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:18px;border-radius:12px;font-size:18px;text-align:center}
+input{background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86;text-transform:uppercase}
+a,button{background:#b71c1c;color:#fff;border:0;border-bottom:3px solid #7d1010;text-decoration:none;font-weight:bold}
+#out{background:none;border:0;color:#aab4bd;font-size:14px;font-weight:normal;padding:8px;text-decoration:underline}
+#links{max-width:420px;margin:0 auto}
+h2{font-size:15px;color:#aab4bd;text-align:left;margin:18px 4px 4px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:10px}
+.tile a{margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
+.icon{display:flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 auto 6px;border-radius:20px;background:#b71c1c;border-bottom:3px solid #7d1010;font-size:32px}
+#links .tile,#links .tile a,#links .tile button,.ghost{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.ghost{position:fixed;width:100px;transform:translate(-50%,-60%) scale(1.15);pointer-events:none;z-index:9;color:#f5f3ee;font-size:13px}
+.ghost a{color:#f5f3ee;margin:0;padding:0;background:none;border:0;font-size:13px}
+#hint{color:#aab4bd;font-size:12px;margin:18px 0 0}
+.tile .folder{display:block;margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
+.tile .folder .icon{background:#6e7a86;border-bottom-color:#4d565f}
+#links .back{width:auto;margin:8px 0;padding:10px 16px;font-size:15px;background:#6e7a86;border:0}
+button:disabled{opacity:.35}
+[hidden]{display:none!important}
+a.back,button.small{display:inline-block;width:auto;margin:6px 4px;padding:10px 16px;font-size:15px;background:#6e7a86;border:0}
+details{max-width:420px;margin:8px auto;background:#1a1c20;border-radius:12px;text-align:left}
+summary{padding:14px 16px;cursor:pointer;font-weight:bold}
+.inner{padding:0 16px 12px}
+.inner label{display:block;color:#aab4bd;font-size:12px;margin-top:10px}
+.inner .value{display:block;font-size:16px;color:#f5f3ee;overflow-wrap:break-word}
+.inner a.value{background:none;border:0;padding:0;margin:0;text-align:left;font-weight:normal;text-decoration:underline}
+.inner input{margin:4px 0;padding:10px;font-size:16px;text-align:left;text-transform:none}
+.inner input[type=checkbox]{display:inline-block;width:22px;height:22px}
+</style>
+</head>
+<body>
+<header><h1>Roster</h1></header>
+<a class="back" href="./">&larr; Back</a>
+<input id="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off" hidden>
+<button id="add" class="small" type="button" hidden>Add member</button>
+<p id="msg" role="status">Loading...</p>
+<div id="list"></div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
+var code = localStorage.getItem('emsFormsCode');
+var fields = [], people = [], role = '';
+function el(id) { return document.getElementById(id); }
+function make(tag, cls, text) {
+  var node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  return node;
+}
+function ask(request) {
+  request.code = code;
+  return fetch(API, { method: 'POST', body: JSON.stringify(request), credentials: 'omit' })
+    .then(function (r) { return r.json(); });
+}
+function load() {
+  if (!code) { el('msg').textContent = 'Sign in on the main page first.'; return; }
+  ask({ action: 'roster' }).then(function (data) {
+    if (!data.ok) { el('msg').textContent = 'Your code cannot open the roster.'; el('list').textContent = ''; return; }
+    fields = data.fields; people = data.people; role = data.role;
+    el('search').hidden = false;
+    el('add').hidden = role !== 'admin';
+    el('msg').textContent = '';
+    draw();
+  }).catch(function () { el('msg').textContent = 'Could not connect. Check your signal and try again.'; });
+}
+function draw() {
+  var find = el('search').value.trim().toLowerCase();
+  el('list').textContent = '';
+  people.forEach(function (p) {
+    if (find && p.name.toLowerCase().indexOf(find) < 0) return;
+    var card = make('details');
+    card.appendChild(make('summary', '', p.name + (p.active ? '' : ' (inactive)')));
+    var inner = make('div', 'inner');
+    view(p, inner);
+    card.appendChild(inner);
+    el('list').appendChild(card);
+  });
+}
+function button(text, action) {
+  var b = make('button', 'small', text);
+  b.type = 'button';
+  b.addEventListener('click', action);
+  return b;
+}
+function view(p, inner) {
+  inner.textContent = '';
+  fields.forEach(function (f) {
+    var value = p.values[f.key];
+    inner.appendChild(make('label', '', f.key));
+    var shown = make('span', 'value', value || '-');
+    if (value && (f.type === 'tel' || f.type === 'email')) {
+      shown = make('a', 'value', value);
+      shown.href = (f.type === 'tel' ? 'tel:' : 'mailto:') + value;
+    }
+    inner.appendChild(shown);
+  });
+  if (fields.some(function (f) { return f.edit; })) inner.appendChild(button('Edit', function () { edit(p, inner); }));
+  if (role === 'admin') inner.appendChild(button('New app code', function () {
+    if (!confirm('Give ' + p.name + ' a new code? The old one stops working.')) return;
+    ask({ action: 'newCode', row: p.row, name: p.name }).then(function (data) {
+      if (!data.ok) { alert(data.error || 'Could not do that.'); return; }
+      p.values['App code'] = data.newCode;
+      view(p, inner);
+    }).catch(function () { alert('Could not connect.'); });
+  }));
+  if (role === 'admin') inner.appendChild(button('Delete member', function () {
+    if (confirm('Delete ' + p.name + ' from the roster?')) change({ action: 'delete', row: p.row, name: p.name });
+  }));
+}
+function change(request) {
+  ask(request).then(function (data) {
+    if (!data.ok) { alert(data.error || 'Could not do that.'); return; }
+    load();
+  }).catch(function () { alert('Could not connect. Check the list before trying again.'); load(); });
+}
+function addMember() {
+  var first = prompt('First name of the new member:');
+  if (first === null) return;
+  var last = prompt('Last name:');
+  if (last === null) return;
+  change({ action: 'add', first: first, last: last });
+}
+function edit(p, inner) {
+  inner.textContent = '';
+  var boxes = [];
+  fields.forEach(function (f) {
+    if (!f.edit) return;
+    inner.appendChild(make('label', '', f.key + (f.type === 'date' ? ' (month/day/year)' : '')));
+    var box = make('input');
+    box.setAttribute('aria-label', f.key);
+    if (f.type === 'check') { box.type = 'checkbox'; box.checked = String(p.values[f.key]).toUpperCase() === 'TRUE'; }
+    else box.value = p.values[f.key] || '';
+    inner.appendChild(box);
+    boxes.push({ field: f, box: box });
+  });
+  var save = button('Save', function () {
+    var changes = {};
+    boxes.forEach(function (b) {
+      var now = b.field.type === 'check' ? (b.box.checked ? 'TRUE' : 'FALSE') : b.box.value.trim();
+      var was = String(p.values[b.field.key] || '');
+      if (b.field.type === 'check') was = was.toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE';
+      if (now !== was) changes[b.field.key] = now;
+    });
+    if (!Object.keys(changes).length) { view(p, inner); return; }
+    save.disabled = true;
+    ask({ action: 'save', row: p.row, name: p.name, changes: changes }).then(function (data) {
+      if (!data.ok) { save.disabled = false; alert(data.error || 'Could not save.'); return; }
+      if ('First' in changes || 'Last' in changes) { load(); return; }
+      for (var key in changes) p.values[key] = changes[key];
+      if ('Active' in changes) p.active = changes.Active === 'TRUE';
+      view(p, inner);
+    }).catch(function () { save.disabled = false; alert('Could not connect. Nothing may have been saved.'); });
+  });
+  inner.appendChild(save);
+  inner.appendChild(button('Cancel', function () { view(p, inner); }));
+}
+el('search').addEventListener('input', draw);
+el('add').addEventListener('click', addMember);
+load();
+</script>
+</body>
+</html>

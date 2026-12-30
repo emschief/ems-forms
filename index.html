@@ -73,6 +73,7 @@ function sortLinks(list) {
 }
 function folders() { return JSON.parse(localStorage.getItem(FOLDERS) || '{}'); }
 function icon(url) {
+  if (url === 'roster.html') return '\uD83D\uDC65';
   if (/forms\.gle|docs\.google\.com\/forms/.test(url)) return '\uD83D\uDCDD';
   if (/drive\.google\.com|docs\.google\.com/.test(url)) return '\uD83D\uDCC4';
   return '\uD83D\uDD17';
@@ -112,7 +113,7 @@ function draw() {
     var tile = make('div', 'tile');
     tile.dataset.title = l.title;
     var a = make('a');
-    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.draggable = false;
+    a.href = l.url; if (l.url !== 'roster.html') a.target = '_blank'; a.rel = 'noopener noreferrer'; a.draggable = false;
     a.appendChild(make('span', 'icon', icon(l.url)));
     a.appendChild(make('span', '', l.title));
     tile.appendChild(a);
@@ -236,6 +237,7 @@ function load(code) {
       localStorage.setItem(KEY, code);
       show(true);
       el('msg').textContent = data.name;
+      if (data.role) data.links.push({ title: 'Roster', url: 'roster.html' });
       links = sortLinks(data.links);
       open = '';
       draw();
