@@ -58,11 +58,13 @@ var KEY = 'emsFormsCode';
 var ORDER = 'emsFormsOrder';
 var FOLDERS = 'emsFormsFolders';
 var links = [], open = '', press = null, dragged = false;
+// Set when the Links tab names folders: then everyone gets that layout and tiles stay put.
+var shared = false;
 function el(id) { return document.getElementById(id); }
 function show(signedIn) {
   el('signin').hidden = signedIn;
   el('out').hidden = !signedIn;
-  el('hint').hidden = !signedIn;
+  el('hint').hidden = !signedIn || shared;
   if (!signedIn) el('links').textContent = '';
 }
 // Each person's order is kept on their own phone; new forms go to the bottom.
@@ -71,7 +73,12 @@ function sortLinks(list) {
   function rank(l) { var i = order.indexOf(l.title); return i < 0 ? order.length : i; }
   return list.slice().sort(function (a, b) { return rank(a) - rank(b); });
 }
-function folders() { return JSON.parse(localStorage.getItem(FOLDERS) || '{}'); }
+function folders() {
+  if (!shared) return JSON.parse(localStorage.getItem(FOLDERS) || '{}');
+  var map = {};
+  links.forEach(function (l) { if (l.folder) map[l.title] = l.folder; });
+  return map;
+}
 function icon(url) {
   if (url === 'roster.html') return '\uD83D\uDC65';
   if (/forms\.gle|docs\.google\.com\/forms/.test(url)) return '\uD83D\uDCDD';
@@ -160,6 +167,7 @@ function find(node) {
 function point(e) { return e.touches ? (e.touches[0] || e.changedTouches[0]) : e; }
 function start(e) {
   if (press) return;
+  if (shared) { dragged = false; return; }
   // A new touch is a new gesture, so the next tap counts.
   dragged = false;
   var tile = find(e.target);
@@ -235,10 +243,11 @@ function load(code) {
         return;
       }
       localStorage.setItem(KEY, code);
+      shared = data.links.some(function (l) { return l.folder; });
       show(true);
       el('msg').textContent = data.name;
       if (data.role) data.links.push({ title: 'Roster', url: 'roster.html' });
-      links = sortLinks(data.links);
+      links = shared ? data.links : sortLinks(data.links);
       open = '';
       draw();
     })
