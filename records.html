@@ -110,8 +110,8 @@ function cell(v) {
   return '"' + v.replace(/"/g, '""') + '"';
 }
 function csv(e) {
-  var lines = [['Date', 'Event', 'Type', 'Instructor or leader', 'Hours', 'Name', 'Certification']];
-  e.people.forEach(function (p) { lines.push([e.date, e.event, e.type, e.lead, e.hours, p.name, p.cert]); });
+  var lines = [['Date', 'Event', 'Type', 'Instructor or leader', 'Hours', 'Name', 'Certification', 'License number']];
+  e.people.forEach(function (p) { lines.push([e.date, e.event, e.type, e.lead, e.hours, p.name, p.cert, p.license]); });
   return lines.map(function (r) { return r.map(cell).join(','); }).join('\r\n');
 }
 function download(e) {
@@ -132,11 +132,11 @@ function open_(e) {
   sheet.appendChild(make('div', 'position', facts(e)));
   sheet.appendChild(make('div', 'position', e.people.length + ' signed in'));
   var head = make('tr');
-  ['', 'Name', 'Certification'].forEach(function (t) { head.appendChild(make('th', '', t)); });
+  ['', 'Name', 'Certification', 'License #'].forEach(function (t) { head.appendChild(make('th', '', t)); });
   table.appendChild(head);
   e.people.forEach(function (p, i) {
     var tr = make('tr');
-    [String(i + 1), p.name, p.cert].forEach(function (t) { tr.appendChild(make('td', '', t)); });
+    [String(i + 1), p.name, p.cert, p.license].forEach(function (t) { tr.appendChild(make('td', '', t)); });
     table.appendChild(tr);
   });
   sheet.appendChild(table);
