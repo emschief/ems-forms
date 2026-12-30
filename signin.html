@@ -16,7 +16,10 @@ h1{font-size:22px}
 a,button,input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:18px;border-radius:10px;font-size:18px;text-align:center}
 input{border:1px solid #999;text-transform:uppercase}
 a,button{background:#b71c1c;color:#fff;border:0;text-decoration:none}
-#out{background:none;color:#555;font-size:14px;padding:8px;text-decoration:underline}
+#arrange,#out{background:none;color:#555;font-size:14px;padding:8px;text-decoration:underline}
+.row{display:flex;gap:8px;max-width:420px;margin:0 auto;align-items:center}
+.row a{flex:1}
+.row button{width:auto;padding:14px 18px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -28,15 +31,53 @@ a,button{background:#b71c1c;color:#fff;border:0;text-decoration:none}
 </form>
 <p id="msg" role="status"></p>
 <div id="links"></div>
+<button id="arrange" type="button" hidden>Arrange</button>
 <button id="out" type="button" hidden>Sign out</button>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
 var KEY = 'emsFormsCode';
+var ORDER = 'emsFormsOrder';
+var links = [], arranging = false;
 function el(id) { return document.getElementById(id); }
 function show(signedIn) {
   el('signin').hidden = signedIn;
   el('out').hidden = !signedIn;
+  el('arrange').hidden = !signedIn;
   if (!signedIn) el('links').textContent = '';
+}
+// Each person's order is kept on their own phone; new forms go to the bottom.
+function sortLinks(list) {
+  var order = JSON.parse(localStorage.getItem(ORDER) || '[]');
+  function rank(l) { var i = order.indexOf(l.title); return i < 0 ? order.length : i; }
+  return list.slice().sort(function (a, b) { return rank(a) - rank(b); });
+}
+function draw() {
+  el('arrange').textContent = arranging ? 'Done' : 'Arrange';
+  el('links').textContent = '';
+  links.forEach(function (l, i) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    var a = document.createElement('a');
+    a.textContent = l.title; a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    row.appendChild(a);
+    if (arranging) {
+      [['\u2191', -1, 'up'], ['\u2193', 1, 'down']].forEach(function (m) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = m[0];
+        b.setAttribute('aria-label', 'Move ' + l.title + ' ' + m[2]);
+        b.disabled = !links[i + m[1]];
+        b.addEventListener('click', function () { move(i, i + m[1]); });
+        row.appendChild(b);
+      });
+    }
+    el('links').appendChild(row);
+  });
+}
+function move(from, to) {
+  var item = links.splice(from, 1)[0];
+  links.splice(to, 0, item);
+  localStorage.setItem(ORDER, JSON.stringify(links.map(function (l) { return l.title; })));
+  draw();
 }
 function load(code) {
   el('msg').textContent = 'Checking...';
@@ -53,18 +94,16 @@ function load(code) {
       localStorage.setItem(KEY, code);
       show(true);
       el('msg').textContent = data.name;
-      el('links').textContent = '';
-      data.links.forEach(function (l) {
-        var a = document.createElement('a');
-        a.textContent = l.title; a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        el('links').appendChild(a);
-      });
+      links = sortLinks(data.links);
+      arranging = false;
+      draw();
     })
     .catch(function () {
       show(false);
       el('msg').textContent = 'Could not connect. Check your signal and try again.';
     });
 }
+el('arrange').addEventListener('click', function () { arranging = !arranging; draw(); });
 el('signin').addEventListener('submit', function (e) { e.preventDefault(); load(el('code').value.trim()); });
 el('out').addEventListener('click', function () { localStorage.removeItem(KEY); el('code').value = ''; el('msg').textContent = ''; show(false); });
 var saved = localStorage.getItem(KEY);
