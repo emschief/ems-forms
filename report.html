@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b71c1c">
+<meta name="apple-mobile-web-app-title" content="White Horse EMS">
+<link rel="apple-touch-icon" href="horse-180.png">
+<link rel="icon" href="horse-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=4">
+<title>Monthly Report</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@700&display=swap">
+<style>
+body{font-family:Arial,sans-serif;margin:0;padding:16px 16px 32px;background:#0b0b0d;color:#f5f3ee;text-align:center}
+h1{font-family:'Oleo Script',Georgia,serif;font-size:34px;margin:4px 0}
+a.back{display:inline-block;margin:6px 4px;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:bold;background:#6e7a86;color:#fff;text-decoration:none}
+select{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:14px;border-radius:12px;font-size:18px;background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86}
+#report{max-width:420px;margin:0 auto;text-align:left}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#1a1c20;border-radius:12px;padding:14px 16px}
+.big{font-size:30px;font-weight:bold}
+.label{color:#aab4bd;font-size:14px;margin-top:2px}
+h2{font-size:15px;color:#aab4bd;margin:20px 4px 6px}
+.row{margin:0 0 12px}
+.row:last-child{margin:0}
+.line{display:flex;justify-content:space-between;gap:12px;font-size:16px}
+.line b{white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:#b71c1c;margin-top:5px;min-width:3px}
+.note{color:#aab4bd;font-size:13px;margin:16px 4px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Monthly Report</h1>
+<a class="back" href="./">&larr; Back</a>
+<select id="month" aria-label="Month" hidden></select>
+<p id="msg" role="status">Loading...</p>
+<div id="report"></div>
+<script>
+// Totals only: the chief publishes each month from the EMS Data app. No names, addresses or single calls are sent here.
+var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
+var months = [];
+function el(id) { return document.getElementById(id); }
+function make(tag, cls, text) {
+  var node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function draw() {
+  var m = months[el('month').value], box = el('report');
+  box.textContent = '';
+  var kpis = make('div', 'kpis');
+  m.totals.forEach(function (t) {
+    var card = make('div', 'card');
+    card.appendChild(make('div', 'big', t[1]));
+    card.appendChild(make('div', 'label', t[0]));
+    kpis.appendChild(card);
+  });
+  box.appendChild(kpis);
+  m.sections.forEach(function (s) {
+    if (!s.rows.length) return;
+    box.appendChild(make('h2', '', s.title));
+    var card = make('div', 'card');
+    var rows = s.rows.slice().sort(function (a, b) { return b[1] - a[1]; });
+    rows.forEach(function (r) {
+      var row = make('div', 'row'), line = make('div', 'line'), bar = make('div', 'bar');
+      line.appendChild(make('span', '', r[0]));
+      line.appendChild(make('b', '', r[1]));
+      bar.style.width = 100 * r[1] / rows[0][1] + '%';
+      row.appendChild(line);
+      row.appendChild(bar);
+      card.appendChild(row);
+    });
+    box.appendChild(card);
+  });
+  if (m.note) box.appendChild(make('p', 'note', m.note));
+}
+function load() {
+  var code = localStorage.getItem('emsFormsCode');
+  if (!code) { el('msg').textContent = 'Sign in on the main page first.'; return; }
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'report', code: code }), credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.ok || !data.months) { el('msg').textContent = 'Your code cannot open this report.'; return; }
+      months = data.months;
+      el('msg').textContent = months.length ? '' : 'No reports yet.';
+      el('month').hidden = !months.length;
+      months.forEach(function (m, i) {
+        var o = make('option', '', m.label);
+        o.value = i;
+        el('month').appendChild(o);
+      });
+      if (months.length) draw();
+    })
+    .catch(function () { el('msg').textContent = 'Could not connect. Check your signal and try again.'; });
+}
+el('month').addEventListener('change', draw);
+load();
+</script>
+</body>
+</html>
