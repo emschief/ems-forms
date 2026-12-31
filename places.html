@@ -54,7 +54,7 @@ summary{padding:14px 16px;cursor:pointer;font-weight:bold}
 .code{display:inline-block;margin-top:8px;padding:6px 12px;border:1px dashed #6e7a86;border-radius:8px;font-size:20px;font-weight:bold;letter-spacing:1px}
 .notes{font-size:14px;margin-top:8px;white-space:pre-line;color:#aab4bd}
 </style>
-<script src="shared-device.js"></script>
+<script src="shared-device.js?v=2"></script>
 </head>
 <body>
 <header><h1 id="title">Hospitals</h1></header>
@@ -117,17 +117,18 @@ function draw() {
 function load() {
   var code = localStorage.getItem('emsFormsCode');
   if (!code) { el('msg').textContent = 'Sign in on the main page first.'; return; }
-  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'places', code: code }), credentials: 'omit' })
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      if (!data.ok) { el('msg').textContent = 'Your code cannot open this page.'; return; }
-      places = data.places;
-      var any = places.some(function (p) { return sections.indexOf(p.section) >= 0; });
-      el('search').hidden = !!group || !any;
-      el('msg').textContent = any ? '' : 'Nothing listed here yet.';
-      draw();
-    })
-    .catch(function () { el('msg').textContent = 'Could not connect. Check your signal and try again.'; });
+  saved.load(API, 'places', JSON.stringify({ action: 'places', code: code }), code, function (data) {
+    if (!data.ok) {
+      places = []; draw(); el('search').hidden = true;
+      el('msg').textContent = 'Your code cannot open this page.';
+      return;
+    }
+    places = data.places;
+    var any = places.some(function (p) { return sections.indexOf(p.section) >= 0; });
+    el('search').hidden = !!group || !any;
+    el('msg').textContent = any ? '' : 'Nothing listed here yet.';
+    draw();
+  }, function () { el('msg').textContent = 'Could not connect. Check your signal and try again.'; });
 }
 if (group) { el('title').textContent = group; document.title = group; }
 el('search').addEventListener('input', draw);
