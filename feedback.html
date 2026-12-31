@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b71c1c">
+<meta name="apple-mobile-web-app-title" content="White Horse EMS">
+<link rel="apple-touch-icon" href="horse-180.png">
+<link rel="icon" href="horse-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=4">
+<title>Member Feedback</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@700&display=swap">
+<style>
+body{font-family:Arial,sans-serif;margin:0;padding:16px 16px 32px;background:#0b0b0d;color:#f5f3ee;text-align:center}
+header img{width:150px;height:150px;display:block;margin:0 auto}
+h1{font-family:'Oleo Script',Georgia,serif;font-size:34px;margin:4px 0}
+.motto{font-family:'Oleo Script',Georgia,serif;font-size:19px;color:#aab4bd;margin:0 0 14px}
+.wave{display:block;width:100%;max-width:420px;height:22px;margin:0 auto 14px}
+a,button,input{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:18px;border-radius:12px;font-size:18px;text-align:center}
+input{background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86;text-transform:uppercase}
+a,button{background:#b71c1c;color:#fff;border:0;border-bottom:3px solid #7d1010;text-decoration:none;font-weight:bold}
+#out{background:none;border:0;color:#aab4bd;font-size:14px;font-weight:normal;padding:8px;text-decoration:underline}
+#links{max-width:420px;margin:0 auto}
+h2{font-size:15px;color:#aab4bd;text-align:left;margin:18px 4px 4px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:10px}
+.tile a{margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
+.icon{display:flex;align-items:center;justify-content:center;width:68px;height:68px;margin:0 auto 6px;border-radius:20px;background:#b71c1c;border-bottom:3px solid #7d1010;font-size:32px}
+#links .tile,#links .tile a,#links .tile button,.ghost{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.ghost{position:fixed;width:100px;transform:translate(-50%,-60%) scale(1.15);pointer-events:none;z-index:9;color:#f5f3ee;font-size:13px}
+.ghost a{color:#f5f3ee;margin:0;padding:0;background:none;border:0;font-size:13px}
+#hint{color:#aab4bd;font-size:12px;margin:18px 0 0}
+.tile .folder{display:block;margin:0;padding:0;background:none;border:0;color:#f5f3ee;font-size:13px;font-weight:normal;overflow-wrap:break-word}
+.tile .folder .icon{background:#6e7a86;border-bottom-color:#4d565f}
+#links .back{width:auto;margin:8px 0;padding:10px 16px;font-size:15px;background:#6e7a86;border:0}
+button:disabled{opacity:.35}
+[hidden]{display:none!important}
+a.back,button.small{display:inline-block;width:auto;margin:6px 4px;padding:10px 16px;font-size:15px;background:#6e7a86;border:0}
+details{max-width:420px;margin:8px auto;background:#1a1c20;border-radius:12px;text-align:left}
+summary{padding:14px 16px;cursor:pointer;font-weight:bold}
+.inner{padding:0 16px 12px}
+.inner label{display:block;color:#aab4bd;font-size:12px;margin-top:10px}
+.inner .value{display:block;font-size:16px;color:#f5f3ee;overflow-wrap:break-word}
+.inner a.value{background:none;border:0;padding:0;margin:0;text-align:left;font-weight:normal;text-decoration:underline}
+.inner input{margin:4px 0;padding:10px;font-size:16px;text-align:left;text-transform:none}
+.inner input[type=checkbox]{display:inline-block;width:22px;height:22px}
+.card{max-width:420px;margin:10px auto;padding:14px 16px;background:#1a1c20;border-radius:12px;text-align:left}
+.name{font-size:19px;font-weight:bold}
+.position{color:#aab4bd;font-size:14px;margin-top:2px}
+.phone{font-size:18px;margin-top:8px}
+.email{font-size:14px;margin-top:4px;color:#aab4bd;overflow-wrap:break-word}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions a{margin:0;padding:12px 0;font-size:15px;flex:1}
+.code{display:inline-block;margin-top:8px;padding:6px 12px;border:1px dashed #6e7a86;border-radius:8px;font-size:20px;font-weight:bold;letter-spacing:1px}
+.notes{font-size:14px;margin-top:8px;white-space:pre-line;color:#aab4bd}
+table{width:100%;max-width:640px;margin:10px auto;border-collapse:collapse;text-align:left;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid #6e7a86}
+#list button{text-align:left;font-weight:normal;font-size:15px;padding:12px 16px;background:#1a1c20;border:0;margin:8px auto}
+#sheet{max-width:640px;margin:0 auto}
+@media print{body{background:#fff;color:#000;padding:0}header,.noprint,#msg{display:none!important}.position{color:#000}th,td{border-color:#999}}
+form,#entries{max-width:420px;margin:0 auto;text-align:left}
+label{display:block;margin-top:14px;font-weight:bold}
+select,textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px;font-size:16px;border-radius:12px;background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86;font-family:inherit}
+form input{text-transform:none;margin:6px 0 0;padding:12px;font-size:16px;text-align:left}
+.warn{max-width:420px;margin:12px auto;padding:12px 14px;border:2px solid #b71c1c;border-radius:12px;text-align:left;font-size:14px}
+</style>
+<script src="shared-device.js"></script>
+</head>
+<body>
+<header><h1>Member Feedback</h1></header>
+<a class="back" href="./">&larr; Back</a>
+<button type="button" id="see" class="small" hidden>Read responses</button>
+<p id="msg" role="status"></p>
+<div id="write">
+<p class="warn"><b>Harassment, safety or patient care problem?</b> Tell an officer you trust directly and right away. Do not wait on this form.</p>
+<form id="form">
+<label>What is this?<select id="kind" required><option value="">Choose one</option><option>Suggestion</option><option>Compliment</option><option>Concern</option><option>Complaint</option></select></label>
+<label>What is it about?<select id="about" required><option value="">Choose one</option><option>Officers</option><option>Scheduling</option><option>Training</option><option>Equipment and trucks</option><option>Station</option><option>Members and morale</option><option>Other</option></select></label>
+<label>Tell us what happened or what you would like to see<textarea id="happened" rows="5" maxlength="3000" required></textarea></label>
+<label>How could we make it better?<textarea id="improve" rows="3" maxlength="2000"></textarea></label>
+<label>Overall, how is it going here?<select id="rating"><option value="">Skip</option><option value="5">5 - Great</option><option value="4">4 - Good</option><option value="3">3 - OK</option><option value="2">2 - Not good</option><option value="1">1 - Bad</option></select></label>
+<label>Your name (optional)<input id="who" maxlength="80" autocomplete="off"></label>
+<label>Do you want someone to follow up?<select id="follow"><option>No</option><option>Yes</option></select></label>
+<p class="position">Your name is only saved if you type it here. Without a name we cannot follow up with you.</p>
+<button id="send">Send</button>
+</form>
+</div>
+<div id="entries" hidden></div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
+var rows = [];
+function el(id) { return document.getElementById(id); }
+function code() { return localStorage.getItem('emsFormsCode'); }
+function call(body) {
+  body.code = code();
+  return fetch(API, { method: 'POST', body: JSON.stringify(body), credentials: 'omit' }).then(function (r) { return r.json(); });
+}
+function make(tag, cls, text) {
+  var node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  return node;
+}
+function view(reading) {
+  el('write').hidden = reading;
+  el('entries').hidden = !reading;
+  el('see').textContent = reading ? 'Write feedback' : 'Read responses';
+  el('msg').textContent = reading && !rows.length ? 'No responses yet.' : '';
+}
+function draw() {
+  el('entries').textContent = '';
+  rows.forEach(function (r) {
+    var card = make('div', 'card');
+    card.appendChild(make('div', 'name', r.kind + ' \u00b7 ' + r.about));
+    card.appendChild(make('div', 'position', [r.date, r.name || 'No name', r.rating && 'Rating ' + r.rating + ' of 5', r.followUp === 'Yes' && 'Wants follow up'].filter(Boolean).join(' \u00b7 ')));
+    card.appendChild(make('div', 'phone', r.happened));
+    if (r.improve) card.appendChild(make('div', 'notes', 'To make it better: ' + r.improve));
+    el('entries').appendChild(card);
+  });
+}
+el('see').addEventListener('click', function () { view(!el('write').hidden); });
+el('form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  el('send').disabled = true;
+  el('msg').textContent = 'Sending...';
+  call({ action: 'feedback', kind: el('kind').value, about: el('about').value, happened: el('happened').value.trim(),
+    improve: el('improve').value.trim(), rating: el('rating').value, name: el('who').value.trim(), followUp: el('follow').value })
+    .then(function (data) {
+      el('send').disabled = false;
+      if (!data.ok) { el('msg').textContent = data.error || 'Your code cannot send feedback.'; return; }
+      el('form').reset();
+      el('write').hidden = true;
+      el('msg').textContent = 'Thank you. Your feedback was sent.';
+      load();
+    })
+    .catch(function () { el('send').disabled = false; el('msg').textContent = 'Could not connect. Check your signal and try again.'; });
+});
+// Only admins get the list back; everyone else just sees the form.
+function load() {
+  call({ action: 'feedbackList' }).then(function (data) {
+    if (!data.ok || !data.reader) return;
+    rows = data.rows;
+    el('see').hidden = false;
+    draw();
+  }).catch(function () {});
+}
+if (!code()) { el('write').hidden = true; el('msg').textContent = 'Sign in on the main page first.'; }
+else load();
+</script>
+</body>
+</html>
