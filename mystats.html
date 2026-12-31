@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b71c1c">
+<meta name="apple-mobile-web-app-title" content="White Horse EMS">
+<link rel="apple-touch-icon" href="horse-180.png">
+<link rel="icon" href="horse-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=4">
+<title>My Stats</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@700&display=swap">
+<style>
+body{font-family:Arial,sans-serif;margin:0;padding:16px 16px 32px;background:#0b0b0d;color:#f5f3ee;text-align:center}
+h1{font-family:'Oleo Script',Georgia,serif;font-size:34px;margin:4px 0}
+a.back{display:inline-block;margin:6px 4px;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:bold;background:#6e7a86;color:#fff;text-decoration:none}
+select{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:12px auto;padding:14px;border-radius:12px;font-size:18px;background:#f5f3ee;color:#0b0b0d;border:2px solid #6e7a86}
+#report{max-width:420px;margin:0 auto;text-align:left}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#1a1c20;border-radius:12px;padding:14px 16px}
+.big{font-size:30px;font-weight:bold}
+.label{color:#aab4bd;font-size:14px;margin-top:2px}
+h2{font-size:15px;color:#aab4bd;margin:20px 4px 6px}
+.row{margin:0 0 12px}
+.row:last-child{margin:0}
+.line{display:flex;justify-content:space-between;gap:12px;font-size:16px}
+.line b{white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:#b71c1c;margin-top:5px;min-width:3px}
+.message{white-space:pre-line;overflow-wrap:break-word;margin-bottom:10px;border-left:4px solid #b71c1c}
+.who{font-size:20px;font-weight:bold;margin:8px 0 0}
+.sub{color:#aab4bd;font-size:13px;margin-top:3px}
+.note{color:#aab4bd;font-size:13px;margin:16px 4px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>My Stats</h1>
+<a class="back" href="./">&larr; Back</a>
+<select id="year" aria-label="Year" hidden></select>
+<p id="msg" role="status">Loading...</p>
+<div id="report"></div>
+<script>
+// Only the signed-in member's own totals are sent here. Nothing is kept on the phone.
+var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
+var years = [];
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function el(id) { return document.getElementById(id); }
+function make(tag, cls, text) {
+  var node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function sum(months, key) { return Math.round(months.reduce(function (a, m) { return a + (m[key] || 0); }, 0) * 10) / 10; }
+function cards(title, list) {
+  el('report').appendChild(make('h2', '', title));
+  var box = make('div', 'kpis');
+  list.forEach(function (t) {
+    var card = make('div', 'card');
+    card.appendChild(make('div', 'big', t[1]));
+    card.appendChild(make('div', 'label', t[0]));
+    box.appendChild(card);
+  });
+  el('report').appendChild(box);
+}
+function roles(m) {
+  return [['chief', 'Crew Chief'], ['driver', 'Driver'], ['attendant', 'Attendant'], ['unset', 'role not recorded']]
+    .filter(function (r) { return m[r[0]]; }).map(function (r) { return r[1] + ' ' + m[r[0]]; }).concat(m.hours + ' h').join(' \u00b7 ');
+}
+function draw() {
+  var y = years[el('year').value], m = y.months, s = y.signIns;
+  el('report').textContent = '';
+  cards('Calls through ' + y.through, [['Calls', sum(m, 'calls')], ['Hours on calls', sum(m, 'hours')]]);
+  var list = [['Crew Chief', sum(m, 'chief')], ['Driver', sum(m, 'driver')], ['Attendant', sum(m, 'attendant')]];
+  if (sum(m, 'unset')) list.push(['Role not recorded', sum(m, 'unset')]);
+  if (m.length) cards('My role on calls', list);
+  if (s) cards('Training and meetings in ' + y.year, [['Trainings', s.trainings], ['Training hours', Math.round(s.hours * 10) / 10], ['Meetings and events', s.meetings]]);
+  if (m.length) {
+    el('report').appendChild(make('h2', '', 'By month'));
+    var card = make('div', 'card'), most = Math.max.apply(null, m.map(function (x) { return x.calls; }));
+    m.slice().reverse().forEach(function (x) {
+      var row = make('div', 'row'), line = make('div', 'line'), bar = make('div', 'bar');
+      line.appendChild(make('span', '', MONTHS[Number(x.month.slice(5)) - 1]));
+      line.appendChild(make('b', '', x.calls + (x.calls === 1 ? ' call' : ' calls')));
+      bar.style.width = 100 * x.calls / most + '%';
+      row.appendChild(line);
+      row.appendChild(bar);
+      row.appendChild(make('div', 'sub', roles(x)));
+      card.appendChild(row);
+    });
+    el('report').appendChild(card);
+  }
+  el('report').appendChild(make('p', 'note', (m.length ? '' : 'No calls were found under your name. ') +
+    'Calls come from the crew listed on ESO charts. Hours are time on calls only, not shifts or standby. ' + (s ? 'Trainings and meetings count when you signed in. ' : '') + 'If something looks wrong, ask the chief.'));
+}
+function load() {
+  var code = localStorage.getItem('emsFormsCode');
+  if (!code) { el('msg').textContent = 'Sign in on the main page first.'; return; }
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'mystats', code: code }), credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.ok || !data.years) { el('msg').textContent = 'My Stats only works with a member\u2019s own code.'; return; }
+      years = data.years;
+      el('msg').textContent = years.length ? data.name : 'No stats for you yet. Ask the chief.';
+      el('msg').className = years.length ? 'who' : '';
+      el('year').hidden = years.length < 2;
+      years.forEach(function (y, i) {
+        var o = make('option', '', y.year);
+        o.value = i;
+        el('year').appendChild(o);
+      });
+      if (years.length) draw();
+    })
+    .catch(function () { el('msg').textContent = 'Could not connect. Check your signal and try again.'; });
+}
+el('year').addEventListener('change', draw);
+load();
+</script>
+</body>
+</html>
