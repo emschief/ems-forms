@@ -56,6 +56,7 @@ summary{padding:14px 16px;cursor:pointer;font-weight:bold}
 .card label{display:block;color:#aab4bd;font-size:12px}
 .card .value{font-size:17px;overflow-wrap:break-word;margin-bottom:10px}
 .old{color:#ff8a80;font-weight:bold}
+#change input{text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -63,6 +64,14 @@ summary{padding:14px 16px;cursor:pointer;font-weight:bold}
 <a class="back" href="./">&larr; Back</a>
 <p id="msg" role="status">Loading...</p>
 <div id="list"></div>
+<form id="change" class="card" hidden>
+<div class="name">Change my code</div>
+<p class="position">At least 8 letters and numbers (10 for officers), with 2 or more of each. No names or easy runs like 1234. It signs you out on your other devices.</p>
+<input id="new1" placeholder="New code" aria-label="New code" autocomplete="off" autocapitalize="characters" required>
+<input id="new2" placeholder="Type it again" aria-label="Type the new code again" autocomplete="off" autocapitalize="characters" required>
+<button id="save">Change code</button>
+<p id="said" role="status"></p>
+</form>
 <script>
 // Only the signed-in member's own roster row is sent here, view only. Nothing is kept on the phone.
 var API = 'https://script.google.com/macros/s/AKfycbytOqcVcDUEQ6VWqIDOB5kg1lCd8re53M3AF3AwZILaideVj2QRP1QNNL-Fy0ARCUGPKQ/exec';
@@ -91,9 +100,27 @@ function load() {
       el('list').appendChild(card);
       el('list').appendChild(make('p', 'position', 'Something wrong or missing? Tell the secretary or chief.'));
       el('msg').textContent = '';
+      el('change').hidden = false;
     })
     .catch(function () { el('msg').textContent = 'Could not connect. Check your signal and try again.'; });
 }
+el('change').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var fresh = el('new1').value.trim().toUpperCase();
+  if (fresh !== el('new2').value.trim().toUpperCase()) { el('said').textContent = 'The two codes do not match.'; return; }
+  el('save').disabled = true;
+  el('said').textContent = 'Saving...';
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'changeCode', code: localStorage.getItem('emsFormsCode'), newCode: fresh }), credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      el('save').disabled = false;
+      if (!data.ok) { el('said').textContent = data.error || 'Could not change the code.'; return; }
+      localStorage.setItem('emsFormsCode', data.code);
+      el('change').reset();
+      el('said').textContent = 'Done. Your new code is ' + data.code + '. Keep it somewhere safe.';
+    })
+    .catch(function () { el('save').disabled = false; el('said').textContent = 'Could not connect. If you are signed out, try your new code first.'; });
+});
 load();
 </script>
 </body>
