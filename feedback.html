@@ -143,6 +143,8 @@ function load() {
     rows = data.rows;
     el('see').hidden = false;
     draw();
+    // feedback.html?view=responses is the officers' button: open straight on the list.
+    if (location.search.indexOf('view=responses') >= 0 && !el('write').hidden) view(true);
   }).catch(function () {});
 }
 if (!code()) { el('write').hidden = true; el('msg').textContent = 'Sign in on the main page first.'; }
