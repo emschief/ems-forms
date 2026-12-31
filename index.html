@@ -36,6 +36,7 @@ h2{font-size:15px;color:#aab4bd;text-align:left;margin:18px 4px 4px}
 button:disabled{opacity:.35}
 [hidden]{display:none!important}
 </style>
+<script src="shared-device.js"></script>
 </head>
 <body>
 <header>
@@ -230,6 +231,14 @@ function watch() {
   box.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   box.addEventListener('click', function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
 }
+// Only a member's own code can open My Info, so a signed-in code that cannot is a truck's.
+function findTruck(code) {
+  if (sharedDevice.truck() === code) return;
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'myinfo', code: code }), credentials: 'omit' })
+    .then(function (r) { return r.json(); })
+    .then(function (data) { if (data.ok === false && localStorage.getItem(KEY) === code) localStorage.setItem('emsTruckCode', code); })
+    .catch(function () {});
+}
 function load(code) {
   el('msg').textContent = 'Checking...';
   el('signin').hidden = true;
@@ -238,11 +247,14 @@ function load(code) {
     .then(function (data) {
       if (!data.ok) {
         localStorage.removeItem(KEY);
+        if (sharedDevice.truck() === code) localStorage.removeItem('emsTruckCode');
         show(false);
         el('msg').textContent = 'That code is not active. Check it or ask the chief.';
         return;
       }
       localStorage.setItem(KEY, code);
+      sharedDevice.touched();
+      findTruck(code);
       shared = data.links.some(function (l) { return l.folder; });
       show(true);
       el('msg').textContent = data.name;
@@ -256,7 +268,16 @@ function load(code) {
     });
 }
 el('signin').addEventListener('submit', function (e) { e.preventDefault(); load(el('code').value.trim()); });
-el('out').addEventListener('click', function () { localStorage.removeItem(KEY); el('code').value = ''; el('msg').textContent = ''; show(false); });
+el('out').addEventListener('click', function () {
+  // On a truck iPad, a member signing out hands it straight back to the truck.
+  var back = sharedDevice.visiting() && localStorage.getItem(KEY) ? sharedDevice.truck() : '';
+  localStorage.removeItem(KEY);
+  el('code').value = '';
+  el('msg').textContent = '';
+  show(false);
+  sharedDevice.touched();
+  if (back) load(back);
+});
 watch();
 var saved = localStorage.getItem(KEY);
 if (saved) load(saved); else show(false);
