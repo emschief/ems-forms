@@ -84,6 +84,7 @@ function draw() {
     var number = String(v.Phone || '').replace(/[^0-9+]/g, '');
     var mail = v['Company Email'] || v.Email || '';
     card.appendChild(make('div', 'name', p.name));
+    if (v.Certification) card.appendChild(make('div', 'position', v.Certification));
     if (v.Position) card.appendChild(make('div', 'position', v.Position));
     if (v.Phone) card.appendChild(make('div', 'phone', v.Phone));
     if (v.Email) card.appendChild(make('div', 'email', v.Email));
