@@ -27,6 +27,7 @@ h2{font-size:15px;color:#aab4bd;margin:20px 4px 6px}
 .line{display:flex;justify-content:space-between;gap:12px;font-size:16px}
 .line b{white-space:nowrap}
 .bar{height:6px;border-radius:3px;background:#b71c1c;margin-top:5px;min-width:3px}
+.message{white-space:pre-line;overflow-wrap:break-word;margin-bottom:10px;border-left:4px solid #b71c1c}
 .note{color:#aab4bd;font-size:13px;margin:16px 4px 0}
 [hidden]{display:none!important}
 </style>
@@ -51,6 +52,7 @@ function make(tag, cls, text) {
 function draw() {
   var m = months[el('month').value], box = el('report');
   box.textContent = '';
+  if (m.message) box.appendChild(make('div', 'card message', m.message));
   var kpis = make('div', 'kpis');
   m.totals.forEach(function (t) {
     var card = make('div', 'card');
